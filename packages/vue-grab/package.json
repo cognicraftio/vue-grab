@@ -1,8 +1,8 @@
 {
-  "name": "@ender_romantice/vue-grab",
-  "version": "1.4.1",
+  "name": "@cognicraftio/vue-grab-fork",
+  "version": "0.0.0-fork.0",
   "type": "module",
-  "description": "Vue implementation of react-grab: Grab any element in your app and give it to AI tools.",
+  "description": "Dev-only Vue 3 overlay: hover an element, press the hotkey, copy its HTML path and Vue component chain.",
   "keywords": [
     "vue",
     "vue3",
@@ -25,6 +25,11 @@
     ".": {
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js",
+      "require": "./dist/vite.cjs"
     }
   },
   "files": [
@@ -35,14 +40,19 @@
   },
   "scripts": {
     "build": "tsup",
-    "dev": "tsup --watch --ignore-watch dist"
+    "dev": "tsup --watch --ignore-watch dist",
+    "type-check": "tsc --noEmit"
   },
   "devDependencies": {
     "@types/node": "^24.9.2",
-    "@vue/compiler-sfc": "^3.5.30",
     "magic-string": "^0.30.21",
     "tsup": "^8.5.0",
     "typescript": "^5.9.3",
     "vite": "^8.0.0"
+  },
+  "private": true,
+  "dependencies": {
+    "@vue/compiler-dom": "^3.5.30",
+    "magic-string": "^0.30.21"
   }
 }

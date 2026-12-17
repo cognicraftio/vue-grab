@@ -1,5 +1,5 @@
 import { copyTextToClipboard } from './modules/clipboard'
-import { hideOverlay, renderOverlay, showToast, renderInput, cleanupSessionOverlay } from './modules/overlay'
+import { hideOverlay, renderOverlay, showToast } from './modules/overlay'
 import { getElementAtMouse, getRect, getHTMLSnippet, getLocatorData } from './modules/dom'
 import { updateConfig, getConfig } from './modules/config'
 import {
@@ -9,11 +9,7 @@ import {
   pressedKeys,
   lastKeyDownTimestamps,
 } from './modules/hotkeys'
-import { stateManager } from './state'
-import { agentManager } from './modules/agent-manager'
-import { createProvider } from './modules/provider'
-import { startRenderLoop } from './modules/renderer'
-import type { Options, AgentProvider } from './types'
+import type { Options } from './types'
 
 export * from './types'
 
@@ -64,25 +60,6 @@ export const init = (options: Options = {}) => {
     activeCleanup?.()
   } catch {}
 
-  // Setup agent provider if configured
-  if (resolved.agent) {
-    let provider: AgentProvider<any>
-    
-    if ('send' in resolved.agent && typeof resolved.agent.send === 'function') {
-      // User provided a full AgentProvider implementation
-      provider = resolved.agent as AgentProvider<any>
-    } else {
-      // User provided a configuration object
-      const agentConfig = resolved.agent as any
-      if (!agentConfig.endpoint) {
-        console.warn('Vue Grab: Agent endpoint is required when using object configuration.')
-      }
-      provider = createProvider(agentConfig)
-    }
-    
-    agentManager.setProvider(provider)
-  }
-
   let mouseX = -1000
   let mouseY = -1000
   let hovered: Element | null = null
@@ -93,21 +70,11 @@ export const init = (options: Options = {}) => {
   const MOUSE_MOVE_THROTTLE_MS = 50 // 50ms throttle for mouse move
   let isCurrentlyActive = false
 
-  const isCtrlXPressed = () => {
-    return pressedKeys.has('Control') && pressedKeys.has('x')
-  }
-
   const updateActiveState = () => {
     const wasActive = isCurrentlyActive
-    isCurrentlyActive = isComboPressed(resolved.hotkey!, resolved.keyHoldDuration!) || isCtrlXPressed()
+    isCurrentlyActive = isComboPressed(resolved.hotkey!, resolved.keyHoldDuration!)
     
-    // If becoming inactive and no sessions, hide overlay
-    if (wasActive && !isCurrentlyActive) {
-      const state = stateManager.getState()
-      if (state.sessions.size === 0) {
-        hideOverlay()
-      }
-    }
+    if (wasActive && !isCurrentlyActive) hideOverlay()
   }
 
   const onMouseMove = (e: MouseEvent) => {
@@ -161,36 +128,8 @@ export const init = (options: Options = {}) => {
   }
 
   const onClick = async (e: MouseEvent) => {
-    const isCtrlXClick = e.ctrlKey && pressedKeys.has('x')
-    
     if (!hovered) return
     
-    if (isCtrlXClick) {
-      e.stopPropagation()
-      e.preventDefault()
-      
-      const rect = getRect(hovered)
-      const sessionId = `session-${Date.now()}-${Math.random().toString(36).slice(2)}`
-      
-      // Render input for this session
-      renderInput(rect, '', async (value) => {
-        // Start agent session (UI already switched to loading state by renderInput)
-        await agentManager.startSession({
-          element: hovered!,
-          prompt: value,
-          position: { x: mouseX, y: mouseY },
-          selectionBounds: rect,
-          sessionId
-        })
-        // Start render loop to update timer
-        startRenderLoop()
-      }, sessionId, () => {
-        // Cancel callback - clean up overlay when user clicks outside or presses Escape
-        cleanupSessionOverlay(sessionId)
-      })
-      return
-    }
-
     if (!isComboPressed(resolved.hotkey!, resolved.keyHoldDuration!)) return
     e.stopPropagation()
     e.preventDefault()
@@ -205,7 +144,7 @@ export const init = (options: Options = {}) => {
       await copyTextToClipboard(combined)
       hideOverlay()
       const tag = hovered.tagName.toLowerCase()
-      showToast(`<strong>copy</strong> &lt;${tag}&gt;`)
+      showToast(tag)
       resolved.adapter?.open?.(locatorJSON)
     } catch {}
   }
@@ -243,35 +182,21 @@ export const init = (options: Options = {}) => {
   document.addEventListener('keydown', onKeyDown)
   document.addEventListener('keyup', onKeyUp)
 
-  // Viewport change handling for session bounds
-  const onViewportChange = () => {
-    agentManager.updateSessionBoundsOnViewportChange()
-  }
-  window.addEventListener('scroll', onViewportChange, { capture: true })
-  window.addEventListener('resize', onViewportChange)
-
   // Clean up pressed keys on blur to prevent stuck keys
   const onBlur = () => {
     pressedKeys.clear()
     updateActiveState()
-    const state = stateManager.getState()
-    if (state.sessions.size === 0) {
-      hideOverlay()
-    }
+    hideOverlay()
   }
   window.addEventListener('blur', onBlur)
 
   const cleanup = () => {
     window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('click', onClick, true)
+    document.removeEventListener('click', onClick)
     document.removeEventListener('keydown', onKeyDown)
     document.removeEventListener('keyup', onKeyUp)
-    window.removeEventListener('scroll', onViewportChange, { capture: true })
-    window.removeEventListener('resize', onViewportChange)
     window.removeEventListener('blur', onBlur)
     if (rafId) cancelAnimationFrame(rafId)
-    // Cancel all active sessions
-    agentManager.abortAllSessions()
     hideOverlay()
   }
   activeCleanup = cleanup
