@@ -13,6 +13,9 @@ import type { Options } from './types'
 
 export * from './types'
 
+// Bundlers replace `process.env.NODE_ENV` textually; declared here so no Node types are needed.
+declare const process: { env?: { NODE_ENV?: string } } | undefined
+
 let activeCleanup: (() => void) | null = null
 
 /**
@@ -22,7 +25,7 @@ let activeCleanup: (() => void) | null = null
 const isDevelopment = (): boolean => {
   const viteDev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV
   if (typeof viteDev === 'boolean') return viteDev
-  return typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production'
+  return typeof process !== 'undefined' && process?.env?.NODE_ENV !== 'production'
 }
 
 export const init = (options: Options = {}) => {
