@@ -6,6 +6,7 @@ import { relative } from 'path'
 export function vueGrabPlugin(): Plugin {
   return {
     name: 'vite-plugin-vue-grab',
+    apply: 'serve', // never stamp a build
     enforce: 'pre',
     transform(code, id) {
       if (!id.endsWith('.vue')) return

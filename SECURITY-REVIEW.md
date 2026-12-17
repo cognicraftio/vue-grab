@@ -10,3 +10,8 @@ Reviewed at upstream HEAD (109 commits, 15 author identities, mostly the owner's
 
 ## What this branch keeps
 Hover overlay, hotkey (Cmd/Ctrl+C), copy of HTML ancestor path + Vue component chain + `data-v-grab` source location, optional Vite plugin. Everything agent-related (sessions, provider, opencode bridge, Ctrl+X prompt UI) is removed. The package is `private` until a name and publish decision is made.
+
+## Hardening (2026-12-18)
+- `init()` is a no-op outside a development build; `allowProduction` overrides it. Nothing starts on import any more.
+- The Vite plugin has `apply: 'serve'`.
+- The IIFE build (a script-tag form that invites production embedding) is removed.

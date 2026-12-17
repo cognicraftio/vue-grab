@@ -15,8 +15,23 @@ export * from './types'
 
 let activeCleanup: (() => void) | null = null
 
+/**
+ * True only in a development build. Vite sets `import.meta.env.DEV`; other bundlers fall back to NODE_ENV.
+ * Vue sets `__vueParentComponent` and `__file` in development only, so outside it the tool is half-blind anyway.
+ */
+const isDevelopment = (): boolean => {
+  const viteDev = (import.meta as { env?: { DEV?: boolean } }).env?.DEV
+  if (typeof viteDev === 'boolean') return viteDev
+  return typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production'
+}
+
 export const init = (options: Options = {}) => {
   if (options.enabled === false) return () => {}
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {}
+  if (!isDevelopment() && !options.allowProduction) {
+    console.warn('vue-grab: not started, this is not a development build.')
+    return () => {}
+  }
   
   // Add global CSS to prevent focus outlines on page
   if (!document.head.querySelector('style[data-vue-grab-global]')) {
@@ -201,8 +216,4 @@ export const init = (options: Options = {}) => {
   }
   activeCleanup = cleanup
   return cleanup
-}
-
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  init({})
 }
