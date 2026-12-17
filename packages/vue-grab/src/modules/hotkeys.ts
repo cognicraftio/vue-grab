@@ -10,12 +10,10 @@ export const getDefaultHotkey = (): Hotkey[] => {
 
 export const pressedKeys = new Set<Hotkey>();
 export const lastKeyDownTimestamps = new Map<string, number>();
-const comboWindowMs = 800;
 
 // Return whether a hotkey (single, combo, or multi-letter OR) is considered pressed.
 // holdMs: configurable window for "c" recent-press detection; defaults to comboWindowMs.
-export const isComboPressed = (hotkey: Hotkey | Hotkey[], holdMs?: number) => {
-  const windowMs = holdMs ?? comboWindowMs;
+export const isComboPressed = (hotkey: Hotkey | Hotkey[], _holdMs?: number) => {
   const toKeys = (hk: Hotkey | Hotkey[]) => (Array.isArray(hk) ? hk : [hk]).map(normalizeKey);
   const keys = toKeys(hotkey);
 
